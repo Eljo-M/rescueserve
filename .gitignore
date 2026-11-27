@@ -1,0 +1,11 @@
+build/
+*.so
+*.o
+*.a
+*.rsv
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+dist/
+.DS_Store

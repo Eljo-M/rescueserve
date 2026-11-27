@@ -1,0 +1,43 @@
+name: RescueServe CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build g++ pybind11-dev python3-dev
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Python test dependencies
+        run: |
+          python3 -m pip install --upgrade pip
+          pip install numpy fastapi uvicorn httpx pytest pybind11 matplotlib
+
+      - name: Configure and build C++20 core + pybind11 extension
+        run: |
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build -j$(nproc)
+
+      - name: Run C++20 unit & integration tests (CTest)
+        run: ctest --test-dir build --output-on-failure -V
+
+      - name: Run Python test suite (pytest)
+        run: PYTHONPATH=python pytest -v tests/python/
+
+      - name: Run CPU benchmark & roofline smoke test
+        run: PYTHONPATH=python python3 benchmarks/roofline_and_cpu_bench.py
